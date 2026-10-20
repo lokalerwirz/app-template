@@ -5,3 +5,4 @@ pb/pb_data/
 .env
 *.log
 .DS_Store
+*:Zone.Identifier
