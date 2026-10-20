@@ -1,0 +1,7 @@
+node_modules/
+web/dist/
+pb/pb_data/
+.pocketbase/
+.env
+*.log
+.DS_Store

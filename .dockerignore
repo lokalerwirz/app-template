@@ -1,0 +1,10 @@
+.git
+.github
+.pocketbase
+**/node_modules
+web/dist
+pb/pb_data
+deploy
+scripts
+*.md
+.env

@@ -1,0 +1,26 @@
+# Wird von GitHub Actions nach /opt/apps/<APP_NAME>/ kopiert.
+# Werte kommen aus der daneben liegenden .env (ebenfalls vom Workflow geschrieben).
+services:
+  app:
+    image: ${IMAGE:?IMAGE fehlt}
+    container_name: ${APP_NAME:?APP_NAME fehlt}
+    restart: unless-stopped
+    environment:
+      APP_TITLE: ${APP_TITLE:-}
+      APP_URL: https://${APP_DOMAIN:?APP_DOMAIN fehlt}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    volumes:
+      - pb_data:/pb/pb_data
+    networks:
+      - web
+
+volumes:
+  pb_data:
+
+networks:
+  web:
+    external: true

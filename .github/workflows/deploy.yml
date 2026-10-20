@@ -1,0 +1,105 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Image-Name setzen
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image bauen und hochladen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: SSH vorbereiten
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+
+      - name: Auf Server ausrollen
+        env:
+          APP_NAME: ${{ vars.APP_NAME }}
+          APP_TITLE: ${{ vars.APP_TITLE }}
+          APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${APP_NAME:?Repo-Variable APP_NAME fehlt}"
+          : "${APP_DOMAIN:?Repo-Variable APP_DOMAIN fehlt}"
+          : "${DEPLOY_HOST:?Secret DEPLOY_HOST fehlt}"
+          : "${DEPLOY_USER:?Secret DEPLOY_USER fehlt}"
+          if [[ ! "$APP_NAME" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+            echo "APP_NAME darf nur a-z, 0-9 und - enthalten"; exit 1
+          fi
+
+          umask 077
+          mkdir -p out
+          q() { printf "%s='%s'\n" "$1" "$2"; }
+          {
+            q IMAGE "$IMAGE:$GITHUB_SHA"
+            q APP_NAME "$APP_NAME"
+            q APP_TITLE "${APP_TITLE:-$APP_NAME}"
+            q APP_DOMAIN "$APP_DOMAIN"
+            q SMTP_HOST "${SMTP_HOST:-}"
+            q SMTP_PORT "${SMTP_PORT:-587}"
+            q SMTP_USER "${SMTP_USER:-}"
+            q SMTP_PASS "${SMTP_PASS:-}"
+            q SMTP_FROM "${SMTP_FROM:-}"
+          } > out/.env
+          printf '%s {\n\tencode zstd gzip\n\treverse_proxy %s:8090\n}\n' "$APP_DOMAIN" "$APP_NAME" > out/site.caddy
+
+          T="$DEPLOY_USER@$DEPLOY_HOST"
+          D="/opt/apps/$APP_NAME"
+
+          ssh "$T" "mkdir -p $D"
+          scp deploy/docker-compose.yml "$T:$D/docker-compose.yml"
+          scp out/.env "$T:$D/.env"
+          scp out/site.caddy "$T:/opt/proxy/sites/$APP_NAME.caddy"
+
+          printf '%s' "$GHCR_TOKEN" | ssh "$T" "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
+          ssh "$T" "cd $D && (docker compose pull && docker compose up -d --remove-orphans); rc=\$?; docker logout ghcr.io >/dev/null; [ \$rc -eq 0 ] && docker exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile"
+
+          echo "Ausgerollt: https://$APP_DOMAIN"
