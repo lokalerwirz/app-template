@@ -1,9 +1,10 @@
 import { computed, ref } from 'vue'
-import type { RecordModel } from 'pocketbase'
+import { ClientResponseError } from 'pocketbase'
+import type { AuthRecord } from 'pocketbase'
 import { pb } from './pb'
 
 /** Angemeldeter Benutzer (reaktiv). */
-export const user = ref<RecordModel | null>(pb.authStore.record)
+export const user = ref<AuthRecord>(pb.authStore.record)
 
 pb.authStore.onChange((_token, record) => {
   user.value = record
@@ -11,7 +12,13 @@ pb.authStore.onChange((_token, record) => {
 
 export const isLoggedIn = computed(() => user.value !== null && pb.authStore.isValid)
 
-/** Beim Start: Token erneuern bzw. verwerfen, falls abgelaufen oder Benutzer gelöscht. */
+/** Status, bei denen das Login sicher ungültig ist (Token abgelaufen, Benutzer gelöscht). */
+const ABMELDEN_BEI = [401, 403, 404]
+
+/**
+ * Beim Start: Token verlängern (ein Login gilt ein Jahr ab dem letzten Start).
+ * Abgemeldet wird nur, wenn der Server das Login ablehnt – nicht bei fehlendem Netz.
+ */
 export async function refreshAuth(): Promise<void> {
   if (!pb.authStore.isValid) {
     pb.authStore.clear()
@@ -19,8 +26,10 @@ export async function refreshAuth(): Promise<void> {
   }
   try {
     await pb.collection('users').authRefresh()
-  } catch {
-    pb.authStore.clear()
+  } catch (err) {
+    if (err instanceof ClientResponseError && ABMELDEN_BEI.includes(err.status)) {
+      pb.authStore.clear()
+    }
   }
 }
 
@@ -28,17 +37,23 @@ export function logout(): void {
   pb.authStore.clear()
 }
 
-// --- Login per Link/Code (OTP) ---------------------------------------------
+// --- Login per Code (OTP) ---------------------------------------------------
 
-const OTP_KEY = 'otp-request'
+const OTP_KEY = 'otp-anfrage'
 
-export async function requestLoginLink(email: string): Promise<void> {
+export interface OtpAnfrage {
+  otpId: string
+  email: string
+}
+
+/** Schickt einen 6-stelligen Code per E-Mail. */
+export async function requestLoginCode(email: string): Promise<void> {
   const res = await pb.collection('users').requestOTP(email)
   sessionStorage.setItem(OTP_KEY, JSON.stringify({ otpId: res.otpId, email }))
 }
 
-/** otpId der letzten Anforderung in diesem Browser-Tab (für die Code-Eingabe). */
-export function pendingOtp(): { otpId: string; email: string } | null {
+/** Letzte Code-Anforderung in diesem Browser-Tab (für die Code-Eingabe). */
+export function offeneOtpAnfrage(): OtpAnfrage | null {
   try {
     const raw = sessionStorage.getItem(OTP_KEY)
     return raw ? JSON.parse(raw) : null
@@ -47,7 +62,15 @@ export function pendingOtp(): { otpId: string; email: string } | null {
   }
 }
 
-export async function loginWithOtp(otpId: string, code: string): Promise<void> {
-  await pb.collection('users').authWithOTP(otpId, code.trim())
+export function otpAnfrageVerwerfen(): void {
   sessionStorage.removeItem(OTP_KEY)
+}
+
+export async function loginWithOtp(otpId: string, code: string): Promise<void> {
+  await pb.collection('users').authWithOTP(otpId, code.replace(/\s/g, ''))
+  otpAnfrageVerwerfen()
+}
+
+export async function loginWithPassword(email: string, passwort: string): Promise<void> {
+  await pb.collection('users').authWithPassword(email, passwort)
 }

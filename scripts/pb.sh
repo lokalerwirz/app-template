@@ -4,6 +4,7 @@
 #
 #   ./scripts/pb.sh serve                                   Server starten (http://127.0.0.1:8090)
 #   ./scripts/pb.sh superuser upsert ich@mail.ch Passwort   Admin anlegen
+#   ./scripts/pb.sh migrate up                              Neue Migrationen anwenden
 #   ./scripts/pb.sh migrate collections                     Migration aus aktuellem Schema erzeugen
 set -euo pipefail
 
