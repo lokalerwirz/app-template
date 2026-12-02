@@ -77,7 +77,7 @@ Im kostenlosen Plan funktionieren Organisations-Secrets nicht für private Repos
    SMTP_FROM=apps@lokalerwirz.ch
    ```
 
-   Der private Deploy-Schlüssel liegt bereits unter `~/.ssh/github-deploy` (A2). Ohne SMTP funktioniert der Login-Link nicht (Passwort-Login schon).
+   Der private Deploy-Schlüssel liegt bereits unter `~/.ssh/github-deploy` (A2). Ohne SMTP kommt kein Login-Code an (Passwort-Login schon).
 
 4. Diese Vorlage als Repo `app-vorlage` hochladen und unter *Settings → General* **«Template repository»** aktivieren:
 

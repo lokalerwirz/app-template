@@ -2,7 +2,7 @@
 
 Vorlage für kleine Web-Apps mit Login für einen eingeschränkten Benutzerkreis.
 
-- **Login per Link** (E-Mail mit Einmal-Link/Code), optional Passwort oder OAuth
+- **Login per Code** (6-stelliger Code per E-Mail), alternativ Passwort
 - **Keine Selbstregistrierung:** Benutzer werden im Admin-UI erfasst
 - **Ein Container pro App**, Daten in einem Docker-Volume
 - **Automatisches Deployment** bei `git push` auf `main`

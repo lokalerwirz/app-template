@@ -3,7 +3,10 @@
 // Einstellungen beim Start aus Umgebungsvariablen übernehmen.
 // So braucht eine neue App keine Handarbeit im Admin-UI für Name, URL und E-Mail-Versand.
 // Achtung: Werte aus Umgebungsvariablen überschreiben bei jedem Start die Werte im Admin-UI.
-onServe((e) => {
+// onBootstrap: zuerst e.next(), damit App und Einstellungen geladen sind.
+onBootstrap((e) => {
+  e.next()
+
   try {
     const env = (key) => ($os.getenv(key) || "").trim()
     const settings = e.app.settings()
@@ -37,8 +40,6 @@ onServe((e) => {
   } catch (err) {
     console.log("[app] Einstellungen konnten nicht gesetzt werden: " + err)
   }
-
-  return e.next()
 })
 
 // Öffentliche Info für das Frontend (z. B. Titel in der Kopfzeile).
