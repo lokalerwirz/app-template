@@ -141,6 +141,6 @@ Im kostenlosen Plan funktionieren Organisations-Secrets nicht für private Repos
 | Caddy-Logs (Zertifikate) | `docker logs -f caddy` |
 | App entfernen | `cd /opt/apps/<app> && docker compose down` (Daten bleiben im Volume), dann `/opt/proxy/sites/<app>.caddy` löschen und `docker exec caddy caddy reload --config /etc/caddy/Caddyfile` |
 
-**PocketBase aktualisieren:** `ARG PB_VERSION` im `Dockerfile` erhöhen, vorher den Changelog lesen (vor Version 1.0 sind Breaking Changes möglich), lokal testen, pushen.
+**PocketBase aktualisieren:** `ARG PB_VERSION` im `Dockerfile` erhöhen, vorher den [Changelog](https://ganigeorgiev.com/pocketbase/pocketbase/releases) lesen (vor Version 1.0 sind Breaking Changes möglich), lokal testen, pushen.
 
 **Hinweis zur Sicherheit:** Der Benutzer `deploy` ist Mitglied der Gruppe `docker` und hat damit faktisch Root-Rechte auf dem Server. Den privaten Deploy-Schlüssel nur als GitHub-Secret ablegen.

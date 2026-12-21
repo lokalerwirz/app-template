@@ -30,7 +30,7 @@ BIN="$BIN_DIR/pocketbase"
 if [ ! -x "$BIN" ]; then
   echo "Lade PocketBase $PB_VERSION ($OS/$ARCH) …"
   mkdir -p "$BIN_DIR"
-  curl -fsSL "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_${OS}_${ARCH}.zip" -o "$BIN_DIR/pb.zip"
+  curl -fsSL "https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_${OS}_${ARCH}.zip" -o "$BIN_DIR/pb.zip"
   unzip -o -q "$BIN_DIR/pb.zip" -d "$BIN_DIR"
   rm "$BIN_DIR/pb.zip"
   chmod +x "$BIN"
