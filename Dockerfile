@@ -10,11 +10,12 @@ RUN npm run build
 FROM alpine:3.22
 
 # PocketBase-Version hier pinnen (gilt auch für scripts/pb.sh).
-ARG PB_VERSION=0.39.10
+# Neue Versionen gibt es seit v0.41 nur noch auf ganigeorgiev.com, nicht mehr auf GitHub.
+ARG PB_VERSION=0.43.3
 ARG TARGETARCH=amd64
 
 RUN apk add --no-cache ca-certificates \
- && wget -q "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" -O /tmp/pb.zip \
+ && wget -q "https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" -O /tmp/pb.zip \
  && mkdir -p /pb/pb_data \
  && unzip -q /tmp/pb.zip pocketbase -d /pb \
  && rm /tmp/pb.zip \
